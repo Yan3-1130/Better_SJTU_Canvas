@@ -4,6 +4,8 @@
 
 **先看示例**。将仓库下载到本机，打开 [app/index.html](app/index.html) 即可查看虚构数据。试用示例无需学校账号。后台功能需要 Windows 和 Node.js 24。请只在自己有权使用的账户和设备上配置真实同步。
 
+[开发入口](AGENTS.md) · [项目地图](docs/PROJECT.md) · [团队 Git 流程](CONTRIBUTING.md) · [任务看板](tasks/README.md)
+
 ## 一、配置学校访问令牌（一次性，纯 HTTP 零浏览器）
 
 后台与单轮采集只依赖 Node.js 24 内置能力，使用纯 HTTP 只读请求，不启动或接触日常 Chrome。请勿把凭证、个人快照或本机状态目录发给他人。
@@ -65,14 +67,16 @@
 
 ## 六、开发验证
 
-项目根目录使用 Node.js 24 运行以下核心业务、纯 HTTP 采集、三项复核回归及后台调度自动化测试（90 项，零外部依赖、零浏览器、使用隔离目录与虚构数据）：
+在项目根目录使用 Node.js 24。核心、模拟采集和后台调度测试不需要学校账号、浏览器或 npm 依赖。
 
 ```powershell
-node --test tests/campus.test.cjs tests/feeds.test.cjs tests/collector.cjs tests/sync-session.test.cjs tests/canvas-todos.test.cjs tests/aihaoke-coverage.test.cjs tests/sync-regressions.test.cjs tests/sync-integration.test.cjs tests/e-regressions.test.cjs tests/e-daemon.test.cjs
+node scripts/test.cjs
 ```
 
-装有 Playwright Chromium 测试浏览器时，运行以下浏览器交互、扩展闹钟、真实独立守护进程与配套页面双向同步测试（6 项）：
+开发者可在独立工作树中安装锁定的 Playwright 及其 Chromium，运行完整检查。检查包括 Git 索引、核心测试、网页、扩展与后台独立进程。应用日常运行不需要这些开发依赖。
 
 ```powershell
-node --test tests/browser.cjs tests/e-process-and-ui.test.cjs
+npm ci --ignore-scripts
+npm exec -- playwright install chromium
+npm run verify
 ```

@@ -1,0 +1,29 @@
+name: 任务或缺陷
+description: 给出可独立验证的目标、复现条件和完成标准
+body:
+  - type: markdown
+    attributes:
+      value: 这里是公开仓库。请使用虚构课程和脱敏错误信息。请勿粘贴密钥、个人链接、原始日志或真实截图。
+  - type: textarea
+    id: goal
+    attributes:
+      label: 使用场景与预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 当前行为与复现步骤
+      description: 缺陷请提供系统、Node.js 版本、入口和最小合成样例。
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 如何确认完成
+      description: 写明应通过的正常、失败或恢复场景。
+    validations:
+      required: true
+  - type: textarea
+    id: coordination
+    attributes:
+      label: 负责人、范围和依赖
+      description: 可留给维护者填写。
