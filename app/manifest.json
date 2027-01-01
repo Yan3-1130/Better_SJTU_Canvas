@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "校园时间轴",
+  "description": "本机管理课程、待办与个人日程，按北京时间生成每日简报。",
+  "version": "0.2.0",
+  "optional_host_permissions": ["https://oc.sjtu.edu.cn/*"],
+  "permissions": ["storage", "alarms", "notifications"],
+  "icons": {"128": "icon.png"},
+  "background": {"service_worker": "background.js"},
+  "action": {"default_title": "打开校园时间轴"}
+}
