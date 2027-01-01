@@ -1,0 +1,14 @@
+{
+  "name": "better-sjtu-canvas",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "check:public": "node scripts/check-public.cjs",
+    "test": "node scripts/test.cjs",
+    "test:ui": "node scripts/test.cjs --ui",
+    "verify": "npm run check:public && npm test && npm run test:ui"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
