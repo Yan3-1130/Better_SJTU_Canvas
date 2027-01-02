@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#086757">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="校园时间轴">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>校园时间轴 · 手机推送</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./crypto.js"></script>
+  <script defer src="./idb.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./mark.svg" alt="" width="34" height="34">
+        <div>
+          <div class="brand-name">校园时间轴</div>
+          <div class="brand-sub">手机系统通知 · F2 验证入口</div>
+        </div>
+      </div>
+      <span id="statusPill" class="pill pill-neutral">检查中…</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alertBanner" class="banner" hidden role="alert"></div>
+
+    <!-- Detail View (opened by tapping a notification or selecting a received event) -->
+    <section id="detailView" class="card" hidden>
+      <div class="detail-top">
+        <span id="detailBadge" class="tag tag-synthetic">合成测试提醒</span>
+        <button id="backHomeBtn" type="button" class="btn-text">返回首页</button>
+      </div>
+      <h1 id="detailTitle" class="detail-title">作业提醒详情</h1>
+      <p id="detailBody" class="detail-body"></p>
+      <dl class="detail-grid">
+        <div><dt>事件编号</dt><dd id="detailEventId" class="mono">-</dd></div>
+        <div><dt>课程</dt><dd id="detailCourse">-</dd></div>
+        <div><dt>截止时间</dt><dd id="detailDeadline">-</dd></div>
+        <div><dt>剩余 / 状态</dt><dd id="detailStatus">-</dd></div>
+        <div><dt>电脑发送时间</dt><dd id="detailSentAt">-</dd></div>
+        <div><dt>手机收到时间</dt><dd id="detailReceivedAt">-</dd></div>
+      </dl>
+      <p class="footnote">说明：此页面仅展示测试提醒内容；标记状态仅保存在本机，不会提交或修改学校平台数据。</p>
+    </section>
+
+    <!-- iOS Add to Home Screen Guide -->
+    <section id="iosInstallView" class="card" hidden>
+      <span class="tag tag-forest">第 1 步 · 安装到主屏幕</span>
+      <h1>先将「校园时间轴」添加到主屏幕</h1>
+      <p class="lead">苹果 iOS 仅允许从主屏幕打开的网页应用接收系统级锁屏通知。请按以下三步完成安装，无需下载任何第三方软件：</p>
+      <ol class="steps">
+        <li>点击 Safari 底部工具栏中间的 <strong>分享按钮（方框加向上箭头）</strong>。</li>
+        <li>在弹出菜单中向下滑动，点击 <strong>「添加到主屏幕」</strong>，再点右上角 <strong>「添加」</strong>。</li>
+        <li>回到 iPhone 主屏幕，点击 <strong>「校园时间轴」</strong> 图标打开并完成通知配对。</li>
+      </ol>
+      <div id="iosPrefillBox" class="code-callout" hidden>
+        <small>已识别本次一次性配对码（若打开主屏幕图标后未自动填入，请输入此码）</small>
+        <strong id="iosPrefillCode" class="mono"></strong>
+      </div>
+      <p class="footnote">提示：若你正在微信内置浏览器中打开，或相机扫码默认跳转到了 Chrome 等第三方浏览器，请复制当前网址到系统自带 <strong>Safari</strong> 浏览器打开后再添加到主屏幕。</p>
+    </section>
+
+    <!-- Unsupported Environment Card -->
+    <section id="unsupportedView" class="card" hidden>
+      <span class="tag tag-danger">当前环境不支持 Web Push</span>
+      <h1 id="unsupportedTitle">无法在此环境中启用系统通知</h1>
+      <p id="unsupportedReason" class="lead"></p>
+      <ul id="envChecklist" class="checklist"></ul>
+    </section>
+
+    <!-- Permission Denied Recovery Card -->
+    <section id="deniedView" class="card card-danger" hidden>
+      <span class="tag tag-danger">通知权限已被拒绝</span>
+      <h1>请在系统设置中重新开启通知</h1>
+      <p class="lead">浏览器禁止网页在被拒绝后再次弹窗申请，请手动开启后再返回此页面刷新：</p>
+      <ol id="deniedSteps" class="steps"></ol>
+      <div class="actions">
+        <button id="recheckPermBtn" type="button" class="btn-subtle">我已开启，重新检测</button>
+      </div>
+    </section>
+
+    <!-- Pairing View -->
+    <section id="pairView" class="card" hidden>
+      <span class="tag tag-forest">第 2 步 · 电脑配对与通知授权</span>
+      <h1>连接你的电脑端校园时间轴</h1>
+      <p class="lead">输入电脑屏幕上显示的 8 位一次性配对码。订阅信息将经端到端加密回传至电脑，无需复制任何密钥。</p>
+
+      <div class="field">
+        <label for="pairCodeInput">8 位一次性配对码（直接连续输入字母数字，自动添加横杠）</label>
+        <input
+          id="pairCodeInput"
+          type="text"
+          inputmode="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          maxlength="9"
+          placeholder="例如 K7M49P2X"
+        >
+      </div>
+
+      <details id="advancedRelayBox" class="advanced">
+        <summary>高级选项：配对中继地址（通常已自动填入）</summary>
+        <div class="field">
+          <label for="relayUrlInput">配对中继 HTTPS 地址</label>
+          <input id="relayUrlInput" type="url" autocomplete="off" placeholder="默认同源或由二维码自动提供">
+        </div>
+      </details>
+
+      <div class="actions">
+        <button id="lookupOfferBtn" type="button" class="btn-subtle">核对配对码</button>
+      </div>
+
+      <div id="confirmStep" class="confirm-box" hidden>
+        <div class="confirm-header">
+          <div>
+            <small>双端核对码（请确认与电脑屏幕一致）</small>
+            <div id="confirmCodeValue" class="confirm-code mono">----</div>
+          </div>
+          <span id="offerExpiryText" class="meta-text"></span>
+        </div>
+        <p class="confirm-tip">确认核对码一致后，点击下方按钮。系统会弹出原生通知授权框，请选择<strong>「允许」</strong>。</p>
+        <button id="grantAndPairBtn" type="button" class="btn-primary btn-block">允许通知并完成配对</button>
+      </div>
+    </section>
+
+    <!-- Paired Dashboard View -->
+    <section id="pairedView" class="stack" hidden>
+      <article class="card">
+        <div class="between">
+          <span class="tag tag-forest">已配对 · 等待电脑推送</span>
+          <span id="pairedConfirmBadge" class="mono meta-text"></span>
+        </div>
+        <h1>手机系统通知已就绪</h1>
+        <p class="lead">你现在可以关闭本页面、切换蜂窝网络并锁屏，等待电脑端发送测试提醒。</p>
+        <dl class="detail-grid compact">
+          <div><dt>通知权限</dt><dd id="dashPermState">-</dd></div>
+          <div><dt>推送订阅</dt><dd id="dashSubState">-</dd></div>
+          <div><dt>配对时间</dt><dd id="dashPairedAt">-</dd></div>
+          <div><dt>设备标识</dt><dd id="dashDeviceId" class="mono">-</dd></div>
+        </dl>
+        <div id="repairWarning" class="inline-warn" hidden>
+          当前推送订阅已变化或失效，请点击「重新配对」恢复接收。
+        </div>
+        <div class="actions wrap-actions">
+          <button id="startRepairBtn" type="button" class="btn-subtle">重新配对</button>
+          <button id="unpairBtn" type="button" class="btn-danger">解除本机配对</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="between">
+          <h2>最近收到的测试提醒</h2>
+          <button id="clearEventsBtn" type="button" class="btn-text">清空记录</button>
+        </div>
+        <div id="eventList" class="event-list"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>校园时间轴 · 只读个人提醒工具 · 所有时间按北京时间显示 · 本页仅用于合成测试推送，不含真实课程数据或登录凭据</p>
+  </footer>
+</body>
+</html>

@@ -80,3 +80,26 @@ npm ci --ignore-scripts
 npm exec -- playwright install chromium
 npm run verify
 ```
+
+## 七、F2 手机 PWA 系统推送独立验证入口（实验阶段）
+
+F2 提供了与日常后台完全隔离的手机推送验证工具（仅发送虚构测试提醒，不读取学校账号、课程或 `personal-state.json`，不影响原有 Windows 后台和桌面通知）。
+
+1. **安装隔离工具依赖**（仅在 `tools/f2/` 子目录锁定 `web-push@4.0.0` 与 `qrcode@1.5.4`）：
+   ```powershell
+   npm --prefix tools/f2 ci --ignore-scripts
+   ```
+2. **构建静态 PWA 资源包**（动态生成 180/192/512 PNG 图标，仓库不提交二进制图标）：
+   ```powershell
+   node tools/f2/cli.cjs build-pwa --out <静态发布目录> [--relay-url <HTTPS中继地址>]
+   ```
+3. **一次性加密配对与测试发送**（本地状态隔离保存在 `%LOCALAPPDATA%\CampusTimeline\f2-push\state.json`）：
+   - 初始化本机 VAPID 密钥：`node tools/f2/cli.cjs init`
+   - 发起配对（支持独立云中继 `--relay-url`，或开发期短时纯内存加密中继 `--ephemeral-relay`）：
+     `node tools/f2/cli.cjs pair --pwa-url <HTTPS入口> --relay-url <HTTPS中继> --local-page`
+   - 发送一条带唯一编号的虚构测试推送：`node tools/f2/cli.cjs send`
+   - 查看脱敏设备列表：`node tools/f2/cli.cjs devices`
+   - 解除配对并立即擦除订阅：`node tools/f2/cli.cjs revoke <设备ID>`
+   - 清理全部 F2 测试状态：`node tools/f2/cli.cjs reset`
+
+详细技术架构、iPhone 14 Pro 真机验证结果与 F1 接口约定见 [tasks/F2.md](tasks/F2.md)。
